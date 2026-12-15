@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ProposalCraft Studio — Live Interactive Demo (Client Proposal &amp; SOW Builder)</title>
+  <meta name="description" content="Interactive read-only demo of ProposalCraft Studio. Switch between 3 agency themes, test interactive package pricing &amp; add-ons, and replace $19–$49/mo PandaDoc/Proposify subscriptions for $9 one-time." />
+  <style>
+    :root {
+      --bg: #090b10;
+      --bar: #111520;
+      --border: #252b3b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #6366f1;
+      --cta: #a3e635;
+      --cta-ink: #0b0f05;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: auto 1fr;
+    }
+    .demo-topbar {
+      position: sticky; top: 0; z-index: 40;
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 10px; padding: 10px 18px;
+      background: rgba(17, 21, 32, 0.94); backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 14.5px; }
+    .brand-mark {
+      width: 26px; height: 26px; border-radius: 7px;
+      background: linear-gradient(135deg, #6366f1, #10b981);
+      display: grid; place-items: center; color: #fff; font-size: 12px; font-weight: 800;
+    }
+    .pill {
+      font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 999px;
+      background: rgba(99, 102, 241, 0.18); color: #c7d2fe; border: 1px solid rgba(99, 102, 241, 0.32);
+    }
+    .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .tabs {
+      display: flex; gap: 3px; background: var(--bg); padding: 3px;
+      border-radius: 9px; border: 1px solid var(--border);
+    }
+    .tab {
+      background: transparent; color: var(--muted); border: none; padding: 6px 11px;
+      border-radius: 6px; font-size: 12.5px; font-weight: 600; cursor: pointer; font-family: inherit;
+    }
+    .tab:hover { color: var(--text); }
+    .tab.active { background: var(--accent); color: #fff; }
+    .vp-btn, .lock-btn {
+      background: transparent; color: var(--muted); border: 1px solid var(--border);
+      padding: 6px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit;
+    }
+    .vp-btn.active { color: var(--text); border-color: #475569; background: #1e2333; }
+    .lock-btn { color: #cbd5e1; }
+    .lock-btn:hover { border-color: #6366f1; color: #fff; }
+    .cta-btn {
+      display: inline-flex; align-items: center; gap: 6px; background: var(--cta); color: var(--cta-ink);
+      text-decoration: none; font-weight: 700; font-size: 13px; padding: 8px 14px; border-radius: 9px;
+      box-shadow: 0 4px 16px rgba(163, 230, 53, 0.25); transition: transform 0.15s ease;
+    }
+    .cta-btn:hover { transform: translateY(-1px); }
+
+    .stage { padding: 20px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+    .demo-banner {
+      max-width: 940px; width: 100%; background: #121622; border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px 18px; display: flex; align-items: center;
+      justify-content: space-between; flex-wrap: wrap; gap: 12px; font-size: 13.5px; color: #cbd5e1;
+    }
+    .demo-banner strong { color: #fff; }
+    .frame {
+      width: 100%; max-width: 940px; transition: max-width 0.25s ease;
+      border-radius: 16px; overflow: hidden; border: 1px solid var(--border);
+      box-shadow: 0 24px 60px rgba(0,0,0,0.45);
+    }
+    .frame.mobile { max-width: 410px; }
+
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(5, 7, 13, 0.78); backdrop-filter: blur(4px);
+      display: none; place-items: center; padding: 20px; z-index: 60;
+    }
+    .modal-bg.open { display: grid; }
+    .modal-card {
+      max-width: 460px; width: 100%; background: #121622; border: 1px solid var(--border);
+      border-radius: 16px; padding: 22px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .modal-card h3 { font-size: 18px; }
+    .modal-card p { font-size: 14px; line-height: 1.55; color: var(--muted); }
+    .modal-card ul { padding-left: 18px; font-size: 13.5px; color: #cbd5e1; line-height: 1.65; }
+  </style>
+</head>
+<body>
+  <header class="demo-topbar">
+    <div class="brand">
+      <div class="brand-mark">PC</div>
+      <span>ProposalCraft Studio</span>
+      <span class="pill">Read-Only Interactive Demo</span>
+    </div>
+
+    <div class="controls">
+      <div class="tabs" role="group" aria-label="Sample Proposal">
+        <button class="tab active" data-preset="webSOW">Web SOW</button>
+        <button class="tab" data-preset="brandSprint">Brand Sprint</button>
+        <button class="tab" data-preset="growthRetainer">Growth Retainer</button>
+      </div>
+      <div class="tabs" role="group" aria-label="Theme">
+        <button class="tab" data-theme="ivory">Editorial Ivory</button>
+        <button class="tab active" data-theme="slate">Exec Slate</button>
+        <button class="tab" data-theme="obsidian">Obsidian</button>
+      </div>
+      <button class="vp-btn active" data-vp="desktop">Desktop</button>
+      <button class="vp-btn" data-vp="mobile">Mobile</button>
+      <button class="lock-btn" id="btnUnlockPrompt">🔒 Export HTML / PDF &amp; Edit</button>
+    </div>
+
+    <a class="cta-btn" href="https://jjb816.gumroad.com/l/proposalcraft-kit" target="_blank" rel="noopener">
+      Get ProposalCraft Studio — $9 →
+    </a>
+  </header>
+
+  <main class="stage">
+    <div class="demo-banner">
+      <div>
+        <strong>Interactive Preview:</strong> Switch between <strong>3 Sample Proposals &amp; 3 Agency Themes</strong> above, and click package tiers or add-ons below to test live pricing calculation. Full visual editing, logo upload, HTML/PDF export &amp; JSON backup are included in the $9 offline kit.
+      </div>
+      <a class="cta-btn" href="https://jjb816.gumroad.com/l/proposalcraft-kit" target="_blank" rel="noopener">Buy Once ($9) — $0/mo Forever</a>
+    </div>
+
+    <div class="frame" id="demoFrame">
+      <div id="demoMount"></div>
+    </div>
+  </main>
+
+  <div class="modal-bg" id="unlockModal">
+    <div class="modal-card">
+      <h3>Unlock the Full Offline ProposalCraft Studio</h3>
+      <p>This live GitHub Pages preview is read-only. Download the complete offline tool on Gumroad for <strong>$9 one-time</strong> (replace $19–$49/mo PandaDoc &amp; Proposify plans):</p>
+      <ul>
+        <li>Edit studio branding, client metadata, deliverables, milestones &amp; terms</li>
+        <li>Upload &amp; embed your local agency logo directly into the file</li>
+        <li>1-click <strong>Export Interactive HTML</strong> (with live client tier selector + signature pad)</li>
+        <li>Clean <strong>Print-to-PDF</strong> layout &amp; JSON backup/restore</li>
+      </ul>
+      <div style="display:flex; gap:10px; justify-content:flex-end; margin-top:6px;">
+        <button class="vp-btn" id="btnCloseUnlock">Keep Exploring</button>
+        <a class="cta-btn" href="https://jjb816.gumroad.com/l/proposalcraft-kit" target="_blank" rel="noopener">Get ProposalCraft Studio ($9) →</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const PRESETS = {
+        webSOW: {
+          accent: "#4f46e5", font: "sans", senderName: "Northstar Digital Studio", senderContact: "hello@northstardigital.co • northstardigital.co",
+          clientName: "Claire Bennett", clientCompany: "Veloce SaaS Inc.", title: "Marketing Website Redesign & High-Converting Launch System",
+          proposalId: "PROP-2026-104", validUntil: "Jan 15, 2027",
+          summary: "Veloce is entering its Series A growth phase and needs a conversion-focused marketing site that communicates product value in under 5 seconds. This proposal outlines a 4-week design and zero-bloat frontend build engineered to lift demo bookings and achieve a 98+ Lighthouse performance score.",
+          signerName: "Claire Bennett", signerRole: "VP of Growth, Veloce SaaS",
+          terms: "50% deposit upon acceptance to reserve sprint start date; 50% upon staging sign-off prior to production launch. All custom code, Figma files, and assets transfer 100% to Client upon final payment.",
+          selectedTierId: "tier2", selectedAddons: ["ad1"],
+          tiers: [
+            { id: "tier1", name: "Starter Landing", badge: "", price: 2400, period: "One-time", desc: "High-converting hero + 5-section launch page in 10 days.", features: ["Custom Figma & responsive build", "Copy polish & CTA optimization", "Analytics & lead form setup"] },
+            { id: "tier2", name: "Growth Website", badge: "Recommended", price: 4800, period: "One-time", desc: "Full 6-page SaaS marketing site, interactive pricing & CMS.", features: ["6 custom responsive pages", "Interactive pricing & ROI calculator", "CMS blog + Technical SEO setup", "30-day post-launch support"] },
+            { id: "tier3", name: "Scale System", badge: "Full Suite", price: 7900, period: "One-time", desc: "Complete design system, custom animations & A/B variants.", features: ["10+ pages + reusable component kit", "Custom motion & product demos", "2 A/B hero test variants", "Priority Slack channel"] }
+          ],
+          addons: [
+            { id: "ad1", name: "Conversion Copywriting Pack", price: 650, desc: "Full messaging audit + headlines for all core pages." },
+            { id: "ad2", name: "7-Day Priority Rush Delivery", price: 900, desc: "Dedicated sprint compression for upcoming launch." }
+          ],
+          deliverables: [
+            { title: "Messaging Architecture & Wireframes", desc: "Above-the-fold positioning, social proof placement, and mobile-first wireframes.", tag: "All Tiers" },
+            { title: "Responsive Production Build", desc: "Clean semantic HTML/CSS/JS build with Lighthouse 95+ optimization.", tag: "All Tiers" },
+            { title: "Interactive Pricing & Comparison Grid", desc: "Monthly/annual toggle, tier highlights, and FAQ accordion.", tag: "Growth+" },
+            { title: "Design System & Handoff Looms", desc: "Component tokens plus recorded walkthrough videos for your team.", tag: "Scale" }
+          ],
+          milestones: [
+            { phase: "Week 1 — Discovery & Wireframes", duration: "Days 1–5", payment: "50% Deposit", desc: "Kickoff call, competitor audit, copy structure, and wireframes." },
+            { phase: "Week 2 — Visual Design System", duration: "Days 6–12", payment: "Included", desc: "High-fidelity UI direction, typography, interactive states, and review." },
+            { phase: "Week 3 — Production Development", duration: "Days 13–20", payment: "Included", desc: "Responsive build, animations, CMS integration, and speed tuning." },
+            { phase: "Week 4 — QA & Launch Handoff", duration: "Days 21–26", payment: "50% Final", desc: "Cross-browser testing, DNS/SEO checks, and launch." }
+          ]
+        },
+        brandSprint: {
+          accent: "#b45309", font: "serif", senderName: "Atelier Mercer", senderContact: "studio@ateliermercer.design",
+          clientName: "Julian Park", clientCompany: "Kanso Coffee Roasters", title: "Brand Identity & Packaging Direction Sprint",
+          proposalId: "PROP-2026-218", validUntil: "Jan 20, 2027",
+          summary: "A focused 3-week visual identity sprint to give Kanso Coffee Roasters a timeless, shelf-ready brand system across retail bags, café signage, and digital storefront.",
+          signerName: "Julian Park", signerRole: "Founder, Kanso Coffee",
+          terms: "50% upon kickoff, 50% prior to final vector & print file handoff. Includes two structured revision rounds per milestone.",
+          selectedTierId: "tier2", selectedAddons: [],
+          tiers: [
+            { id: "tier1", name: "Core Mark", badge: "", price: 1950, period: "One-time", desc: "Primary logo suite, color palette & typography rules.", features: ["2 initial creative concepts", "Primary + icon lockups", "Mini brand guidelines PDF"] },
+            { id: "tier2", name: "Brand + Packaging", badge: "Recommended", price: 3600, period: "One-time", desc: "Complete identity system + 3 SKU coffee bag layouts.", features: ["Full logo & pattern system", "3 print-ready SKU bag templates", "Social & stationery kit", "Comprehensive brand book"] },
+            { id: "tier3", name: "Flagship Launch", badge: "All-In", price: 5400, period: "One-time", desc: "Identity, packaging, merch & Shopify storefront art direction.", features: ["Everything in Brand + Packaging", "Café menu & cup sleeve designs", "Shopify homepage art direction"] }
+          ],
+          addons: [{ id: "ad1", name: "Additional SKU Packaging", price: 400, desc: "Per extra roast flavor bag layout." }],
+          deliverables: [
+            { title: "Creative Direction Moodboards", desc: "Two distinct aesthetic territories anchored in specialty coffee culture.", tag: "All Tiers" },
+            { title: "Vector Logo & Typography Kit", desc: "SVG, EPS, and PNG exports for light, dark, and stamp applications.", tag: "All Tiers" },
+            { title: "Print-Ready Packaging Mechanicals", desc: "CMYK dielines with bleed and Pantone callouts ready for your printer.", tag: "Brand + Pack" }
+          ],
+          milestones: [
+            { phase: "Week 1 — Positioning & Moodboards", duration: "Days 1–5", payment: "50% Deposit", desc: "Brand workshop and two visual directions." },
+            { phase: "Week 2 — Identity & Refinement", duration: "Days 6–14", payment: "Included", desc: "Logo craft, typography pairing, and color system." },
+            { phase: "Week 3 — Packaging & Guidelines", duration: "Days 15–21", payment: "50% Final", desc: "Print mechanicals, brand book, and final asset export." }
+          ]
+        },
+        growthRetainer: {
+          accent: "#10b981", font: "sans", senderName: "Velocity Ops", senderContact: "growth@velocityops.io",
+          clientName: "Hannah Cho", clientCompany: "MetricStack", title: "Monthly CRO, Landing Pages & Product Growth Retainer",
+          proposalId: "PROP-2026-309", validUntil: "Jan 30, 2027",
+          summary: "Continuous experimentation, landing page shipping, and funnel optimization designed to turn existing traffic into qualified trials without adding full-time headcount.",
+          signerName: "Hannah Cho", signerRole: "Head of Marketing",
+          terms: "Billed monthly in advance. Cancel or pause anytime with 14 days' notice prior to the next billing cycle.",
+          selectedTierId: "tier2", selectedAddons: [],
+          tiers: [
+            { id: "tier1", name: "Audit & Sprint", badge: "", price: 1800, period: "/ month", desc: "2 high-impact conversion experiments per month.", features: ["Monthly funnel teardown", "2 landing page / flow updates", "Bi-weekly async Loom report"] },
+            { id: "tier2", name: "Growth Partner", badge: "Most Popular", price: 3200, period: "/ month", desc: "Unlimited queued CRO tasks with 48-hour turnaround.", features: ["Dedicated design & frontend ship", "4+ experiments per month", "Onboarding email sequence polish", "Weekly KPI sync"] },
+            { id: "tier3", name: "Embedded Pod", badge: "Scale", price: 5500, period: "/ month", desc: "Full-funnel design, dev & paid creative experimentation.", features: ["Priority same-day Slack access", "Ad landing pages + creative kit", "Custom attribution dashboards"] }
+          ],
+          addons: [{ id: "ad1", name: "Session Replay & Heatmap Setup", price: 450, desc: "One-time PostHog / Clarity funnel instrumentation." }],
+          deliverables: [
+            { title: "Funnel Bottleneck Audit", desc: "Data-backed teardown of top drop-off steps across signup and checkout.", tag: "All Tiers" },
+            { title: "Rapid Page & Copy Shipping", desc: "Ship tested landing pages without waiting on engineering sprints.", tag: "All Tiers" },
+            { title: "Experiment Scorecard", desc: "Clear win/loss log measuring lift in activation and revenue.", tag: "Growth+" }
+          ],
+          milestones: [
+            { phase: "Days 1–4 — Baseline & Tracking", duration: "Week 1", payment: "Month 1", desc: "Instrumentation check and top-10 opportunity backlog." },
+            { phase: "Days 5–15 — First Experiment Wave", duration: "Week 2", payment: "Included", desc: "Ship hero, pricing, and onboarding optimizations." },
+            { phase: "Days 16–30 — Review & Iterate", duration: "Weeks 3–4", payment: "Monthly", desc: "Measure lift and queue next month's winning variants." }
+          ]
+        }
+      };
+
+      let currentTheme = "slate";
+      let state = JSON.parse(JSON.stringify(PRESETS.webSOW));
+
+      function esc(s) { return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+      function fmt(n) { return "$" + Number(n || 0).toLocaleString("en-US"); }
+      function initials(n) { const p = n.trim().split(/\s+/); return p.length > 1 ? (p[0][0] + p[1][0]).toUpperCase() : p[0].slice(0, 2).toUpperCase(); }
+      function hexToRgb(hex) {
+        const c = hex.replace("#", "");
+        const n = parseInt(c, 16);
+        return `${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}`;
+      }
+
+      function compute() {
+        const t = state.tiers.find(x => x.id === state.selectedTierId) || state.tiers[0];
+        const ad = state.addons.reduce((a, x) => a + (state.selectedAddons.includes(x.id) ? x.price : 0), 0);
+        return { total: t.price + ad, period: t.period };
+      }
+
+      function css() {
+        const rgb = hexToRgb(state.accent);
+        const themes = {
+          ivory: { bg: "#faf7f2", heroBg: "#f2ece1", heroText: "#1c1917", heroMuted: "#57534e", text: "#1c1917", muted: "#57534e", border: "#e7e0d3", cardBg: "#ffffff", softBg: "#f5f0e6" },
+          slate: { bg: "#f8fafc", heroBg: "#0f172a", heroText: "#f8fafc", heroMuted: "#cbd5e1", text: "#0f172a", muted: "#475569", border: "#e2e8f0", cardBg: "#ffffff", softBg: "#f1f5f9" },
+          obsidian: { bg: "#090b10", heroBg: "#0e121d", heroText: "#f8fafc", heroMuted: "#94a3b8", text: "#f1f5f9", muted: "#94a3b8", border: "rgba(255,255,255,0.1)", cardBg: "#161b29", softBg: "rgba(255,255,255,0.04)" }
+        };
+        const t = themes[currentTheme];
+        const hf = state.font === "serif" ? 'Georgia,"Times New Roman",serif' : 'Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif';
+        return `.pc-doc{--pc-accent:${state.accent};font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:${t.bg};color:${t.text};line-height:1.55}
+.pc-doc *,.pc-doc *::before,.pc-doc *::after{box-sizing:border-box}
+.pc-hero{background:${t.heroBg};color:${t.heroText};padding:38px 40px;border-bottom:1px solid ${t.border}}
+.pc-hero-top{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:24px}
+.pc-sender{display:flex;align-items:center;gap:12px}
+.pc-logo{width:40px;height:40px;border-radius:10px;background:var(--pc-accent);color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px}
+.pc-sender-name{font-weight:700;font-size:15px}
+.pc-sender-sub{font-size:12.5px;color:${t.heroMuted}}
+.pc-meta-pill{font-size:12px;font-weight:600;padding:6px 12px;border-radius:999px;background:rgba(${rgb},0.16);color:${currentTheme === "ivory" ? state.accent : "#e0e7ff"};border:1px solid rgba(${rgb},0.35)}
+.pc-title{font-family:${hf};font-size:clamp(24px,3.6vw,34px);font-weight:800;letter-spacing:-0.025em;line-height:1.18;margin:0 0 18px}
+.pc-meta-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;padding-top:16px;border-top:1px solid rgba(${rgb},0.2)}
+.pc-meta-label{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:${t.heroMuted};font-weight:700}
+.pc-meta-val{font-size:14px;font-weight:600;margin-top:2px}
+.pc-body{padding:34px 40px 44px;display:flex;flex-direction:column;gap:32px}
+.pc-sec-title{font-family:${hf};font-size:20px;font-weight:800;margin:0 0 14px;display:flex;align-items:center;gap:10px}
+.pc-sec-num{font-family:Inter,sans-serif;font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:6px;background:rgba(${rgb},0.14);color:var(--pc-accent)}
+.pc-summary{font-size:15.5px;color:${t.muted};margin:0;line-height:1.7}
+.pc-grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.pc-box{background:${t.cardBg};border:1px solid ${t.border};border-radius:12px;padding:18px}
+.pc-box-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.pc-box-title{font-weight:700;font-size:14.5px}
+.pc-tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:${t.softBg};color:${t.muted};border:1px solid ${t.border}}
+.pc-box-desc{font-size:13.5px;color:${t.muted};margin:0}
+.pc-timeline{display:flex;flex-direction:column;gap:10px}
+.pc-mile{display:grid;grid-template-columns:110px 1fr auto;gap:14px;align-items:start;background:${t.cardBg};border:1px solid ${t.border};border-radius:12px;padding:15px 18px}
+.pc-mile-dur{font-size:12px;font-weight:700;color:var(--pc-accent)}
+.pc-mile-pay{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;background:rgba(${rgb},0.12);color:var(--pc-accent)}
+.pc-tiers{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px}
+.pc-tier{background:${t.cardBg};border:2px solid ${t.border};border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:12px;cursor:pointer;transition:all .18s ease;position:relative}
+.pc-tier:hover{border-color:rgba(${rgb},0.55);transform:translateY(-2px)}
+.pc-tier.is-selected{border-color:var(--pc-accent);box-shadow:0 12px 30px rgba(${rgb},0.16);background:linear-gradient(180deg,rgba(${rgb},0.06) 0%,${t.cardBg} 100%)}
+.pc-tier-badge{position:absolute;top:-11px;right:16px;background:var(--pc-accent);color:#fff;font-size:11px;font-weight:700;padding:3px 10px;border-radius:999px}
+.pc-tier-name{font-size:15px;font-weight:700}
+.pc-tier-price{font-size:28px;font-weight:800;letter-spacing:-0.02em}
+.pc-tier-period{font-size:12.5px;color:${t.muted}}
+.pc-tier-desc{font-size:13px;color:${t.muted};margin:0}
+.pc-tier-feats{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px;font-size:13px;flex:1}
+.pc-tier-feats li::before{content:"✓ ";color:var(--pc-accent);font-weight:800}
+.pc-tier-select-pill{text-align:center;font-size:12.5px;font-weight:700;padding:8px;border-radius:8px;border:1px solid ${t.border};background:${t.softBg};color:${t.text}}
+.pc-tier.is-selected .pc-tier-select-pill{background:var(--pc-accent);border-color:var(--pc-accent);color:#fff}
+.pc-addons{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.pc-addon{display:flex;align-items:center;justify-content:space-between;gap:12px;background:${t.cardBg};border:1px solid ${t.border};border-radius:10px;padding:12px 16px;cursor:pointer}
+.pc-addon-left{display:flex;align-items:center;gap:10px}
+.pc-addon input{width:17px;height:17px;accent-color:var(--pc-accent)}
+.pc-total-bar{margin-top:14px;background:${t.softBg};border:1px solid rgba(${rgb},0.35);border-radius:12px;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.pc-total-num{font-size:24px;font-weight:800;color:var(--pc-accent)}
+.pc-sign-box{background:${t.cardBg};border:1px solid ${t.border};border-radius:14px;padding:24px;display:flex;flex-direction:column;gap:14px}
+.pc-terms{font-size:13px;color:${t.muted};margin:0;padding:12px 14px;background:${t.softBg};border-radius:8px}
+.pc-sign-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.pc-sign-line{border-bottom:1.5px solid ${t.border};padding:10px 0 6px;font-size:14px;font-weight:600}
+@media(max-width:640px){.pc-hero,.pc-body{padding:24px 20px}.pc-mile,.pc-sign-grid{grid-template-columns:1fr}}`;
+      }
+
+      function render() {
+        const inv = compute();
+        document.getElementById("demoMount").innerHTML = `<style>${css()}</style>
+<article class="pc-doc">
+  <header class="pc-hero">
+    <div class="pc-hero-top">
+      <div class="pc-sender">
+        <div class="pc-logo">${initials(state.senderName)}</div>
+        <div><div class="pc-sender-name">${esc(state.senderName)}</div><div class="pc-sender-sub">${esc(state.senderContact)}</div></div>
+      </div>
+      <span class="pc-meta-pill">${esc(state.proposalId)} • Valid until ${esc(state.validUntil)}</span>
+    </div>
+    <h1 class="pc-title">${esc(state.title)}</h1>
+    <div class="pc-meta-grid">
+      <div><div class="pc-meta-label">Prepared For</div><div class="pc-meta-val">${esc(state.clientName)}</div></div>
+      <div><div class="pc-meta-label">Company</div><div class="pc-meta-val">${esc(state.clientCompany)}</div></div>
+      <div><div class="pc-meta-label">Selected Total</div><div class="pc-meta-val">${fmt(inv.total)}</div></div>
+    </div>
+  </header>
+  <div class="pc-body">
+    <section><h2 class="pc-sec-title"><span class="pc-sec-num">01</span> Executive Summary</h2><p class="pc-summary">${esc(state.summary)}</p></section>
+    <section><h2 class="pc-sec-title"><span class="pc-sec-num">02</span> Scope &amp; Deliverables</h2>
+      <div class="pc-grid-2">${state.deliverables.map(d => `<div class="pc-box"><div class="pc-box-head"><span class="pc-box-title">${esc(d.title)}</span><span class="pc-tag">${esc(d.tag)}</span></div><p class="pc-box-desc">${esc(d.desc)}</p></div>`).join("")}</div>
+    </section>
+    <section><h2 class="pc-sec-title"><span class="pc-sec-num">03</span> Milestone Timeline</h2>
+      <div class="pc-timeline">${state.milestones.map(m => `<div class="pc-mile"><div class="pc-mile-dur">${esc(m.duration)}</div><div><div class="pc-box-title" style="margin-bottom:3px;">${esc(m.phase)}</div><p class="pc-box-desc">${esc(m.desc)}</p></div><span class="pc-mile-pay">${esc(m.payment)}</span></div>`).join("")}</div>
+    </section>
+    <section><h2 class="pc-sec-title"><span class="pc-sec-num">04</span> Investment &amp; Packages</h2>
+      <div class="pc-tiers">${state.tiers.map(t => `<div class="pc-tier ${t.id === state.selectedTierId ? "is-selected" : ""}" data-tier="${t.id}">${t.badge ? `<span class="pc-tier-badge">${esc(t.badge)}</span>` : ""}<div class="pc-tier-name">${esc(t.name)}</div><div><span class="pc-tier-price">${fmt(t.price)}</span> <span class="pc-tier-period">${esc(t.period)}</span></div><p class="pc-tier-desc">${esc(t.desc)}</p><ul class="pc-tier-feats">${t.features.map(f => `<li>${esc(f)}</li>`).join("")}</ul><div class="pc-tier-select-pill">${t.id === state.selectedTierId ? "✓ Selected Package" : "Select Package"}</div></div>`).join("")}</div>
+      <div class="pc-addons">${state.addons.map(a => `<label class="pc-addon"><div class="pc-addon-left"><input type="checkbox" class="pc-addon-chk" data-addon="${a.id}" ${state.selectedAddons.includes(a.id) ? "checked" : ""} /><div><div style="font-weight:700;font-size:13.5px;">${esc(a.name)}</div><div style="font-size:12px;opacity:.75;">${esc(a.desc)}</div></div></div><strong>+${fmt(a.price)}</strong></label>`).join("")}</div>
+      <div class="pc-total-bar"><div><div style="font-size:12px;text-transform:uppercase;letter-spacing:.05em;font-weight:700;opacity:.75;">Estimated Total Investment</div><div style="font-size:13px;opacity:.8;">Interactive client preview — click any package or add-on above</div></div><div class="pc-total-num">${fmt(inv.total)} <span style="font-size:13px;font-weight:600;">${esc(inv.period)}</span></div></div>
+    </section>
+    <section><h2 class="pc-sec-title"><span class="pc-sec-num">05</span> Acceptance &amp; Next Steps</h2>
+      <div class="pc-sign-box"><p class="pc-terms">${esc(state.terms)}</p>
+        <div class="pc-sign-grid"><div><div class="pc-meta-label">Prepared For</div><div class="pc-sign-line">${esc(state.signerName)} — ${esc(state.signerRole)}</div></div><div><div class="pc-meta-label">Prepared By</div><div class="pc-sign-line">${esc(state.senderName)}</div></div></div>
+      </div>
+    </section>
+  </div>
+</article>`;
+
+        document.querySelectorAll("[data-tier]").forEach(el => {
+          el.addEventListener("click", () => { state.selectedTierId = el.dataset.tier; render(); });
+        });
+        document.querySelectorAll("[data-addon]").forEach(chk => {
+          chk.addEventListener("change", () => {
+            const s = new Set(state.selectedAddons);
+            if (chk.checked) s.add(chk.dataset.addon); else s.delete(chk.dataset.addon);
+            state.selectedAddons = Array.from(s);
+            render();
+          });
+        });
+      }
+
+      document.querySelectorAll("[data-preset]").forEach(b => {
+        b.addEventListener("click", () => {
+          document.querySelectorAll("[data-preset]").forEach(x => x.classList.remove("active"));
+          b.classList.add("active");
+          state = JSON.parse(JSON.stringify(PRESETS[b.dataset.preset]));
+          render();
+        });
+      });
+      document.querySelectorAll("[data-theme]").forEach(b => {
+        b.addEventListener("click", () => {
+          document.querySelectorAll("[data-theme]").forEach(x => x.classList.remove("active"));
+          b.classList.add("active");
+          currentTheme = b.dataset.theme;
+          render();
+        });
+      });
+      document.querySelectorAll("[data-vp]").forEach(b => {
+        b.addEventListener("click", () => {
+          document.querySelectorAll("[data-vp]").forEach(x => x.classList.remove("active"));
+          b.classList.add("active");
+          document.getElementById("demoFrame").classList.toggle("mobile", b.dataset.vp === "mobile");
+        });
+      });
+      document.getElementById("btnUnlockPrompt").addEventListener("click", () => document.getElementById("unlockModal").classList.add("open"));
+      document.getElementById("btnCloseUnlock").addEventListener("click", () => document.getElementById("unlockModal").classList.remove("open"));
+      document.getElementById("unlockModal").addEventListener("click", e => { if (e.target.id === "unlockModal") e.target.classList.remove("open"); });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
